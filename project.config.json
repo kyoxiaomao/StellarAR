@@ -1,0 +1,19 @@
+{
+  "description": "星焰AR 微信小程序",
+  "packOptions": {
+    "ignore": []
+  },
+  "setting": {
+    "urlCheck": true,
+    "es6": true,
+    "postcss": true,
+    "minified": true
+  },
+  "compileType": "miniprogram",
+  "libVersion": "2.25.0",
+  "appid": "touristappid",
+  "projectname": "stellar-ar",
+  "miniprogramRoot": "miniprogram/",
+  "condition": {}
+}
+

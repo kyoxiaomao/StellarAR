@@ -1,0 +1,23 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/effect/index",
+    "pages/profile/index"
+  ],
+  "subpackages": [
+    {
+      "root": "subpackages/package_3d",
+      "pages": [
+        "pages/ar-scene/index"
+      ]
+    }
+  ],
+  "window": {
+    "navigationBarTitleText": "星焰AR",
+    "navigationBarBackgroundColor": "#000000",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#000000"
+  },
+  "lazyCodeLoading": "requiredComponents"
+}
+

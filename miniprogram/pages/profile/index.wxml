@@ -1,0 +1,8 @@
+<view class="container">
+  <view class="title">个人中心</view>
+  <view class="card">
+    <view class="row">UGC：祈福语/收藏（待接入）</view>
+    <view class="row">设置：机型档位/性能开关（待接入）</view>
+  </view>
+</view>
+

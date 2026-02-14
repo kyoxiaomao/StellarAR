@@ -1,0 +1,10 @@
+<view class="container">
+  <view class="section-title">推荐特效</view>
+  <view class="list">
+    <view class="item" wx:for="{{effects}}" wx:key="effect_id" bindtap="pick" data-id="{{item.effect_id}}">
+      <view class="name">{{item.name}}</view>
+      <view class="meta">{{item.type}}</view>
+    </view>
+  </view>
+</view>
+

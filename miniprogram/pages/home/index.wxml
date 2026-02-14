@@ -1,0 +1,8 @@
+<view class="container">
+  <view class="title">星焰AR</view>
+  <view class="actions">
+    <button type="primary" bindtap="goEffect">进入特效库</button>
+    <button bindtap="goAr">进入AR场景</button>
+  </view>
+</view>
+

@@ -1,0 +1,21 @@
+.container {
+  padding: 32rpx;
+}
+
+.title {
+  font-size: 32rpx;
+  font-weight: 600;
+  margin-bottom: 24rpx;
+}
+
+.card {
+  padding: 24rpx;
+  border-radius: 16rpx;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.row {
+  padding: 12rpx 0;
+  opacity: 0.85;
+}
+

@@ -1,0 +1,13 @@
+<view class="container">
+  <canvas id="gl" type="webgl" class="gl-canvas"></canvas>
+  <view class="hud">
+    <view class="hud-title">AR场景</view>
+    <view class="hud-row">effect_id：{{effectId}}</view>
+    <view class="hud-row">状态：{{status}}</view>
+    <view class="hud-actions">
+      <button size="mini" bindtap="trigger">触发特效</button>
+      <button size="mini" bindtap="leave">退出</button>
+    </view>
+  </view>
+</view>
+

@@ -1,0 +1,338 @@
+{
+  "name": "stellar-ar-miniapp-protocol",
+  "version": 1,
+  "description": "星焰AR 微信小程序端-房间WebSocket同步协议定义（端侧视角）",
+  "common": {
+    "envelope": {
+      "fields": [
+        { "name": "v", "type": "int", "required": true, "desc": "协议版本" },
+        { "name": "room_id", "type": "string", "required": true, "desc": "房间ID" },
+        { "name": "sender", "type": "string", "required": true, "desc": "发送者用户ID" },
+        { "name": "msg_id", "type": "string", "required": true, "desc": "消息唯一ID（UUID）" },
+        { "name": "ts", "type": "int64", "required": true, "desc": "发送时间戳（毫秒，serverTime基准）" },
+        { "name": "type", "type": "string", "required": true, "desc": "消息类型" },
+        { "name": "payload", "type": "object", "required": true, "desc": "消息体" }
+      ]
+    },
+    "enums": {
+      "effect_type": ["PARTICLE", "MODEL_STATIC", "MODEL_ANIMATION"],
+      "anchor_state": ["CREATING", "READY", "RELOCALIZING", "LOST"],
+      "quality_tier": ["HIGH", "MID", "LOW"]
+    },
+    "vector3": {
+      "fields": [
+        { "name": "x", "type": "number", "required": true },
+        { "name": "y", "type": "number", "required": true },
+        { "name": "z", "type": "number", "required": true }
+      ]
+    },
+    "quaternion": {
+      "fields": [
+        { "name": "x", "type": "number", "required": true },
+        { "name": "y", "type": "number", "required": true },
+        { "name": "z", "type": "number", "required": true },
+        { "name": "w", "type": "number", "required": true }
+      ]
+    }
+  },
+  "messages": [
+    {
+      "type": "HELLO",
+      "direction": "C->S",
+      "desc": "建立连接后的客户端hello，携带鉴权与设备信息",
+      "payload": {
+        "fields": [
+          { "name": "token", "type": "string", "required": true, "desc": "临时鉴权token" },
+          { "name": "device", "type": "object", "required": true, "desc": "设备信息" },
+          { "name": "client_ts", "type": "int64", "required": true, "desc": "客户端本地时间戳（用于时钟同步）" }
+        ],
+        "device_fields": [
+          { "name": "platform", "type": "string", "required": true, "desc": "iOS/Android" },
+          { "name": "model", "type": "string", "required": true, "desc": "机型" },
+          { "name": "system", "type": "string", "required": true, "desc": "系统版本" },
+          { "name": "wx_version", "type": "string", "required": false, "desc": "微信版本" },
+          { "name": "base_lib", "type": "string", "required": false, "desc": "基础库版本" },
+          { "name": "quality_tier", "type": "string", "required": false, "desc": "渲染质量档位（端侧评估）" }
+        ]
+      },
+      "example": {
+        "v": 1,
+        "room_id": "r_1001",
+        "sender": "u_01",
+        "msg_id": "c6a5b8d1-2d24-4f3a-8e4a-bbaf7f2d8b3b",
+        "ts": 1730000000000,
+        "type": "HELLO",
+        "payload": {
+          "token": "token_xxx",
+          "client_ts": 1730000000123,
+          "device": {
+            "platform": "iOS",
+            "model": "iPhone 15",
+            "system": "iOS 18.0",
+            "wx_version": "8.0.x",
+            "base_lib": "2.33.0",
+            "quality_tier": "HIGH"
+          }
+        }
+      }
+    },
+    {
+      "type": "WELCOME",
+      "direction": "S->C",
+      "desc": "服务端welcome，携带serverTime与房间基础信息",
+      "payload": {
+        "fields": [
+          { "name": "server_ts", "type": "int64", "required": true, "desc": "服务端时间戳（毫秒）" },
+          { "name": "session_id", "type": "string", "required": true, "desc": "会话ID" },
+          { "name": "room_snapshot_seq", "type": "int", "required": false, "desc": "房间快照序号（用于一致性）" }
+        ]
+      }
+    },
+    {
+      "type": "PING",
+      "direction": "C<->S",
+      "desc": "心跳与RTT测量，建议每3-5秒一次",
+      "payload": {
+        "fields": [
+          { "name": "client_ts", "type": "int64", "required": true },
+          { "name": "server_ts", "type": "int64", "required": false, "desc": "服务端回包时填充" }
+        ]
+      }
+    },
+    {
+      "type": "ROOM_JOIN",
+      "direction": "C->S",
+      "desc": "加入房间请求（可携带期望的云锚点/房间口令等）",
+      "payload": {
+        "fields": [
+          { "name": "nickname", "type": "string", "required": false },
+          { "name": "expect_cloud_anchor_id", "type": "string", "required": false }
+        ]
+      }
+    },
+    {
+      "type": "ROOM_SNAPSHOT",
+      "direction": "S->C",
+      "desc": "房间快照（断线重连/初次加入），包含 anchors/entities 的当前权威状态",
+      "payload": {
+        "fields": [
+          { "name": "seq", "type": "int", "required": true },
+          { "name": "anchors", "type": "array", "required": true },
+          { "name": "entities", "type": "array", "required": true }
+        ],
+        "anchor_item_fields": [
+          { "name": "anchor_id", "type": "string", "required": true },
+          { "name": "cloud_id", "type": "string", "required": false },
+          { "name": "state", "type": "string", "required": true },
+          { "name": "pos", "type": "vector3", "required": true },
+          { "name": "rot", "type": "quaternion", "required": true }
+        ],
+        "entity_item_fields": [
+          { "name": "entity_id", "type": "string", "required": true },
+          { "name": "effect_id", "type": "string", "required": true },
+          { "name": "effect_type", "type": "string", "required": true },
+          { "name": "anchor_id", "type": "string", "required": true },
+          { "name": "spawn_ts", "type": "int64", "required": true },
+          { "name": "state", "type": "object", "required": true, "desc": "按effect类型不同而不同" }
+        ]
+      }
+    },
+    {
+      "type": "ANCHOR_CREATE",
+      "direction": "C->S",
+      "desc": "创建锚点请求（本地已放置，申请服务端分配anchor_id并进入共享流程）",
+      "payload": {
+        "fields": [
+          { "name": "temp_local_id", "type": "string", "required": true, "desc": "端侧临时ID，便于回包关联" },
+          { "name": "kind", "type": "string", "required": true, "desc": "PLANE/SKY" },
+          { "name": "pos", "type": "vector3", "required": true },
+          { "name": "rot", "type": "quaternion", "required": true }
+        ]
+      }
+    },
+    {
+      "type": "ANCHOR_CREATED",
+      "direction": "S->C",
+      "desc": "创建锚点结果（含anchor_id与可选cloud_id）",
+      "payload": {
+        "fields": [
+          { "name": "temp_local_id", "type": "string", "required": true },
+          { "name": "anchor_id", "type": "string", "required": true },
+          { "name": "cloud_id", "type": "string", "required": false },
+          { "name": "state", "type": "string", "required": true }
+        ]
+      }
+    },
+    {
+      "type": "ANCHOR_BROADCAST",
+      "direction": "S->C",
+      "desc": "房间内广播锚点（新建/更新），其他用户用cloud_id或相对位姿进行重定位",
+      "payload": {
+        "fields": [
+          { "name": "anchor_id", "type": "string", "required": true },
+          { "name": "cloud_id", "type": "string", "required": false },
+          { "name": "kind", "type": "string", "required": true },
+          { "name": "state", "type": "string", "required": true },
+          { "name": "pos", "type": "vector3", "required": true },
+          { "name": "rot", "type": "quaternion", "required": true }
+        ]
+      }
+    },
+    {
+      "type": "EFFECT_TRIGGER",
+      "direction": "C->S -> Broadcast",
+      "desc": "触发特效（瞬时类为主，例如烟花）",
+      "payload": {
+        "fields": [
+          { "name": "effect_id", "type": "string", "required": true },
+          { "name": "effect_type", "type": "string", "required": true },
+          { "name": "entity_id", "type": "string", "required": false, "desc": "需要复用实体时填写" },
+          { "name": "anchor_id", "type": "string", "required": true },
+          { "name": "pos", "type": "vector3", "required": true },
+          { "name": "trigger_ts", "type": "int64", "required": true },
+          { "name": "params", "type": "object", "required": false }
+        ]
+      },
+      "examples": [
+        {
+          "v": 1,
+          "room_id": "r_1001",
+          "sender": "u_01",
+          "msg_id": "6e3a9ef2-7b6c-4b27-8801-25a8c56f8c5b",
+          "ts": 1730000000100,
+          "type": "EFFECT_TRIGGER",
+          "payload": {
+            "effect_id": "firework_001",
+            "effect_type": "PARTICLE",
+            "anchor_id": "a1",
+            "pos": { "x": 0, "y": 0, "z": 0 },
+            "trigger_ts": 1730000000123,
+            "params": { "color": "#ffcc00", "style": "burst" }
+          }
+        }
+      ]
+    },
+    {
+      "type": "EFFECT_SPAWN",
+      "direction": "C->S -> Broadcast",
+      "desc": "生成持续类实体（例如孔明灯），用统一算法+seed保证一致性",
+      "payload": {
+        "fields": [
+          { "name": "effect_id", "type": "string", "required": true },
+          { "name": "effect_type", "type": "string", "required": true },
+          { "name": "entity_id", "type": "string", "required": true },
+          { "name": "anchor_id", "type": "string", "required": true },
+          { "name": "spawn_ts", "type": "int64", "required": true },
+          { "name": "pos0", "type": "vector3", "required": true },
+          { "name": "sim", "type": "object", "required": true },
+          { "name": "ugc", "type": "object", "required": false }
+        ],
+        "sim_fields": [
+          { "name": "wind", "type": "vector3", "required": true },
+          { "name": "speed", "type": "number", "required": true },
+          { "name": "seed", "type": "int", "required": true }
+        ]
+      },
+      "examples": [
+        {
+          "v": 1,
+          "room_id": "r_1001",
+          "sender": "u_02",
+          "msg_id": "4d0a9b98-8e1a-4d11-a7a0-2e39dfb3b5e5",
+          "ts": 1730000000400,
+          "type": "EFFECT_SPAWN",
+          "payload": {
+            "effect_id": "lantern_001",
+            "effect_type": "MODEL_ANIMATION",
+            "entity_id": "e_lantern_123",
+            "anchor_id": "a1",
+            "spawn_ts": 1730000000456,
+            "pos0": { "x": 0.1, "y": 0, "z": -0.2 },
+            "sim": {
+              "wind": { "x": 0.2, "y": 0, "z": -0.1 },
+              "speed": 0.8,
+              "seed": 1024
+            },
+            "ugc": { "wish_text": "阖家安康" }
+          }
+        }
+      ]
+    },
+    {
+      "type": "EFFECT_PLAY",
+      "direction": "C->S -> Broadcast",
+      "desc": "播放路径/动画类实体（例如飞龙），以serverTime推进轨迹与动画相位",
+      "payload": {
+        "fields": [
+          { "name": "effect_id", "type": "string", "required": true },
+          { "name": "effect_type", "type": "string", "required": true },
+          { "name": "entity_id", "type": "string", "required": true },
+          { "name": "anchor_id", "type": "string", "required": true },
+          { "name": "path_id", "type": "string", "required": true },
+          { "name": "start_ts", "type": "int64", "required": true },
+          { "name": "progress_ts", "type": "int64", "required": false, "desc": "校正点时间戳（可选）" },
+          { "name": "params", "type": "object", "required": false }
+        ]
+      },
+      "examples": [
+        {
+          "v": 1,
+          "room_id": "r_1001",
+          "sender": "u_01",
+          "msg_id": "2d1ce0e6-5064-4b20-b0b1-1f54a3b98c5a",
+          "ts": 1730000000700,
+          "type": "EFFECT_PLAY",
+          "payload": {
+            "effect_id": "dragon_001",
+            "effect_type": "MODEL_ANIMATION",
+            "entity_id": "e_dragon_001",
+            "anchor_id": "sky_a1",
+            "path_id": "p_circle_01",
+            "start_ts": 1730000000789,
+            "params": { "scale": 1.5, "clip": "fly_loop", "sound_id": "roar_01" }
+          }
+        }
+      ]
+    },
+    {
+      "type": "ENTITY_DESPAWN",
+      "direction": "C->S -> Broadcast",
+      "desc": "移除实体（例如灯笼燃尽、飞龙结束）",
+      "payload": {
+        "fields": [
+          { "name": "entity_id", "type": "string", "required": true },
+          { "name": "reason", "type": "string", "required": false }
+        ]
+      }
+    },
+    {
+      "type": "ERROR",
+      "direction": "S->C",
+      "desc": "错误回包（统一格式），端侧按code做可恢复/不可恢复处理",
+      "payload": {
+        "fields": [
+          { "name": "code", "type": "string", "required": true },
+          { "name": "message", "type": "string", "required": true },
+          { "name": "recoverable", "type": "boolean", "required": true },
+          { "name": "detail", "type": "object", "required": false }
+        ],
+        "code_enum_examples": [
+          "AUTH_INVALID",
+          "ROOM_NOT_FOUND",
+          "ROOM_FULL",
+          "ANCHOR_INVALID",
+          "EFFECT_NOT_ALLOWED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ]
+      }
+    }
+  ],
+  "notes": [
+    "所有用于播放/模拟的时间戳建议以 serverTime 为准，端侧维护 serverTimeOffset 并定期校正。",
+    "瞬时类特效只同步触发点与参数；持续类/路径类使用确定性或参数化轨迹，避免高频状态同步。",
+    "关键指令建议由服务端分配并广播权威 entity_id/anchor_id，端侧使用 temp_local_id 做关联。",
+    "如果需要跨平台（抖音/微信）复用协议，建议保持 envelope 不变，扩展字段通过 payload 兼容。"
+  ]
+}
+
